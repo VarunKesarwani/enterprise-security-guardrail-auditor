@@ -81,3 +81,7 @@ is enterprise-security-guardrail-auditor part of github main branch? if not plea
 I want to commit this project into a separate git repo
 
 [https://github.com/VarunKesarwani/enterprise-security-guardrail-auditor.git](https://github.com/VarunKesarwani/enterprise-security-guardrail-auditor.git)
+
+## Prompt used
+
+push sample too
