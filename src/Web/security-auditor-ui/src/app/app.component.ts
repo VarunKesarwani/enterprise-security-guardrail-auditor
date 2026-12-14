@@ -4,14 +4,11 @@ import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 type Review = { decision: string; reviewer: string; reason: string; reviewedAt: string };
-type Remediation = { status: string; actor?: string; reason?: string; expiresAt?: string | null; updatedAt?: string };
-type RemediationEvent = { status: string; actor: string; reason: string; expiresAt?: string | null; createdAt: string };
 type Finding = {
   id: string; ruleId: string; ruleVersion: string; title: string; severity: string;
   description: string; rationale: string; remediation: string; filePath: string;
   line: number | null; resourceId: string; evidence: string; reviewStatus: string;
   review?: Review;
-  remediation?: Remediation; remediationHistory?: RemediationEvent[]; workflowDraft?: string; workflowReason?: string; workflowExpiry?: string; workflowBusy?: boolean;
   ai?: { explanation: string; suggestedRemediation: string; model: string; sources?: string[]; unavailableContext?: string[]; promptVersion?: string | null };
   busy?: boolean; reviewReason?: string; reviewBusy?: boolean; pendingDecision?: 'Approved' | 'Rejected';
 };
@@ -54,7 +51,6 @@ resource "aws_security_group" "web" {
   aiConfigured = false;
   model = 'Configured LangChain provider';
   selectedSeverity = 'All severities';
-  selectedStatus = 'All remediation statuses';
   searchText = '';
   page = 0;
   readonly pageSize = 10;
@@ -72,7 +68,7 @@ resource "aws_security_group" "web" {
     this.error = '';
     this.http.post<Scan>('/api/demo/scan', { format: this.format, source: this.source }).subscribe({
       next: (result) => {
-        this.scan = this.withWorkflowDefaults({ ...result, createdAt: new Date().toISOString() });
+        this.scan = { ...result, createdAt: new Date().toISOString() };
         this.scanning = false;
         this.resetFilters();
         this.loadHistory();
@@ -110,10 +106,11 @@ resource "aws_security_group" "web" {
     this.error = '';
     this.http.get<Scan>(`/api/demo/scans/${encodeURIComponent(item.scanId)}`).subscribe({
       next: (result) => {
-        this.scan = { ...this.withWorkflowDefaults(result), createdAt: item.createdAt };
+        this.scan = { ...result, createdAt: item.createdAt };
         this.format = item.format;
         this.loadingScan = false;
         this.resetFilters();
+        document.getElementById('findings')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       },
       error: (response) => {
         this.error = response.error?.detail ?? 'Could not load the selected scan.';
@@ -161,42 +158,13 @@ resource "aws_security_group" "web" {
     });
   }
 
-  saveRemediation(finding: Finding): void {
-    const status = finding.workflowDraft ?? finding.remediation?.status ?? 'Open';
-    const reason = finding.workflowReason?.trim();
-    if (!reason) return;
-    finding.workflowBusy = true;
-    const expiresAt = ['Accepted Risk', 'Suppressed'].includes(status) ? finding.workflowExpiry || null : null;
-    this.http.patch<Remediation>(`/api/demo/findings/${encodeURIComponent(finding.id)}/remediation`, {
-      status, reason, actor: 'Security reviewer', expiresAt,
-    }).subscribe({
-      next: (workflow) => {
-        finding.remediationHistory = [...(finding.remediationHistory ?? []), {
-          status: workflow.status, actor: workflow.actor ?? 'Security reviewer', reason: workflow.reason ?? reason,
-          expiresAt: workflow.expiresAt, createdAt: workflow.updatedAt ?? new Date().toISOString(),
-        }];
-        finding.remediation = workflow;
-        finding.workflowDraft = workflow.status;
-        finding.workflowReason = '';
-        finding.workflowExpiry = workflow.expiresAt ?? '';
-        finding.workflowBusy = false;
-      },
-      error: (response) => {
-        this.error = response.error?.error ?? 'Remediation status could not be saved.';
-        finding.workflowBusy = false;
-      },
-    });
-  }
-
   get filteredFindings(): Finding[] {
     const query = this.searchText.trim().toLowerCase();
     return (this.scan?.findings ?? []).filter((finding) => {
       const severityMatch = this.selectedSeverity === 'All severities' || finding.severity === this.selectedSeverity;
-      const workflowStatus = finding.remediation?.status ?? 'Open';
-      const statusMatch = this.selectedStatus === 'All remediation statuses' || workflowStatus === this.selectedStatus;
       const searchMatch = !query || [finding.title, finding.ruleId, finding.resourceId, finding.filePath]
         .some((value) => value.toLowerCase().includes(query));
-      return severityMatch && statusMatch && searchMatch;
+      return severityMatch && searchMatch;
     });
   }
 
@@ -214,45 +182,6 @@ resource "aws_security_group" "web" {
     return `Scanned ${Math.floor(ageHours / 24)}d ago`;
   }
 
-  resetFilters(): void { this.page = 0; this.selectedSeverity = 'All severities'; this.selectedStatus = 'All remediation statuses'; this.searchText = ''; }
+  resetFilters(): void { this.page = 0; this.selectedSeverity = 'All severities'; this.searchText = ''; }
   setPage(delta: number): void { this.page = Math.min(Math.max(0, this.page + delta), this.pageCount - 1); }
-
-  exportReport(format: 'json' | 'csv'): void {
-    if (!this.scan) return;
-    const rows = this.scan.findings;
-    const content = format === 'json' ? JSON.stringify({
-      scanId: this.scan.scanId, createdAt: this.scan.createdAt, baselineVersion: this.scan.baselineVersion,
-      riskModel: this.scan.riskModel ?? 'weighted-findings-v1', riskScore: this.scan.riskScore,
-      resourceCount: this.scan.resourceCount, findingCount: this.scan.findingCount,
-      isComplete: this.scan.isComplete, diagnostics: this.scan.diagnostics, findings: rows,
-    }, null, 2) : this.toCsv(rows);
-    const mime = format === 'json' ? 'application/json' : 'text/csv';
-    const url = URL.createObjectURL(new Blob([content], { type: `${mime};charset=utf-8` }));
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `security-scan-${this.scan.scanId}.${format}`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  }
-
-  private toCsv(findings: Finding[]): string {
-    const fields = ['title', 'severity', 'ruleId', 'ruleVersion', 'resourceId', 'filePath', 'line', 'reviewStatus', 'description', 'remediation'];
-    const quote = (value: unknown) => {
-      let text = String(value ?? '');
-      if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
-      return `"${text.replaceAll('"', '""')}"`;
-    };
-    const headers = [...fields, 'workflowStatus', 'workflowReason', 'workflowExpiry'];
-    return [headers.join(','), ...findings.map((finding) => [
-      ...fields.map((field) => quote(finding[field as keyof Finding])),
-      quote(finding.remediation?.status ?? 'Open'), quote(finding.remediation?.reason), quote(finding.remediation?.expiresAt),
-    ].join(','))].join('\r\n');
-  }
-
-  private withWorkflowDefaults(scan: Scan): Scan {
-    return { ...scan, findings: scan.findings.map((finding) => {
-      const remediation = finding.remediation ?? { status: 'Open' };
-      return { ...finding, remediation, workflowDraft: remediation.status, workflowExpiry: remediation.expiresAt ?? '' };
-    }) };
-  }
 }

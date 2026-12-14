@@ -69,9 +69,9 @@ def get_approved_mappings(rule_id: str | None = None, control_id: str | None = N
 @mcp.tool()
 def get_risk_model() -> dict[str, Any]:
     """Explain the demo's deterministic risk index; this tool does not calculate or alter scan results."""
-    return {"modelVersion": "risk-v1", "semantics": "capped sum of deterministic severity weights; not breach probability",
-            "weights": {"critical": 35, "high": 20, "medium": 10, "low": 4, "informational": 1},
-            "cap": 100, "source": "src/API/SecurityAuditor.API/DemoWorkflow.cs"}
+    return {"modelVersion": "weighted-findings-v1", "semantics": "capped sum of deterministic severity weights; an index, not breach probability",
+            "weights": {"critical": 25, "high": 16, "medium": 9, "low": 4, "informational": 1},
+            "cap": 100, "source": "src/API/security_auditor_api/security_auditor_api/scanner.py"}
 
 
 def _public_rule(rule: dict[str, Any]) -> dict[str, Any]:

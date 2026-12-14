@@ -119,7 +119,17 @@ class GuardrailScanner:
             properties = item.get("Properties") or {}
             resources.append({"type": item.get("Type", ""), "id": str(name), "attributes": properties})
         diagnostics = []
-        if re.search(r"!Ref|!Sub|!GetAtt|\bFn::", source):
+        # CloudFormation's short form has one tag per intrinsic while the long
+        # form uses Fn::. Keep the full intrinsic set here: missing !Join or
+        # !If, for example, could otherwise make a dynamic security value look
+        # like a complete clean assessment.
+        intrinsic_tags = (
+            "Base64", "Cidr", "And", "Equals", "If", "Not", "Or", "FindInMap",
+            "GetAtt", "GetAZs", "ImportValue", "Join", "Select", "Split", "Sub",
+            "Transform", "Ref", "Condition",
+        )
+        short_form_intrinsic = r"!\s*(?:" + "|".join(intrinsic_tags) + r")\b"
+        if re.search(short_form_intrinsic, source) or re.search(r"\bFn::[A-Za-z]+", source):
             diagnostics.append({"severity": "Warning", "code": "IntrinsicNotEvaluated",
                                 "message": "CloudFormation intrinsic functions are not evaluated by this interview MVP."})
         return resources, diagnostics
@@ -143,7 +153,10 @@ class GuardrailScanner:
         elif resource_type == "aws_s3_bucket_server_side_encryption_configuration":
             return
         elif resource_type == "AWS::S3::Bucket":
-            public_acl = str(attrs.get("AccessControl", "")).lower() in {"public-read", "public-read-write", "authenticated-read"}
+            public_acl = str(attrs.get("AccessControl", "")).lower() in {
+                "public-read", "public-read-write", "authenticated-read",
+                "publicread", "publicreadwrite", "authenticatedread",
+            }
             if public_acl:
                 self._add(findings, "AWS-S3-006", resource_id, file_path, line, {"AccessControl": attrs.get("AccessControl")})
             pab = attrs.get("PublicAccessBlockConfiguration") or {}

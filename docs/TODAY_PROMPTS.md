@@ -16,13 +16,13 @@ Paste this instruction before the sequence, or prepend it to each prompt:
 
 ## Prompt 2 — Close scanner coverage for the challenge patterns
 
-> Inspect `src/API/security_auditor_api/scanner.py` and its current behavior. Add or correct focused fixtures and automated checks for Terraform and CloudFormation examples covering public S3 ACL/public-access settings, internet-open SSH, a clean example, malformed input, and dynamic Terraform/CloudFormation intrinsic values. Keep rule IDs and severities tied to `rules/aws/baseline.v1.0.4.json`. Unsupported resource types or unresolved values must be reported as incomplete, never as a clean pass. Do not broaden scope beyond the challenge. Run only these focused scanner checks and report each result.
+> Inspect `src/API/security_auditor_api/security_auditor_api/scanner.py` and its current behavior. Add or correct focused fixtures and automated checks for Terraform and CloudFormation examples covering public S3 ACL/public-access settings, internet-open SSH, a clean example, malformed input, and dynamic Terraform/CloudFormation intrinsic values. Keep rule IDs and severities tied to `rules/aws/baseline.v1.0.4.json`. Unsupported resource types or unresolved values must be reported as incomplete, never as a clean pass. Do not broaden scope beyond the challenge. Run only these focused scanner checks and report each result.
 
 **Done when:** the high-risk examples produce the expected findings, clean samples have no findings, and malformed/dynamic/unsupported cases are not represented as complete clean scans.
 
 ## Prompt 3 — Verify the API and SQLite workflow
 
-> Inspect `src/API/security_auditor_api/app.py` and `store.py`. Complete only the scan lifecycle needed for the demo: submit Terraform/CloudFormation source, persist scan/findings/score, list history, load a scan, and persist an approve/reject decision with reviewer and reason. Ensure invalid input returns a clear client error, unknown finding IDs return not-found, and a restart preserves scan/review data. Add focused API/storage checks, run them, and report results. Do not add authentication, cloud storage, queues, or unrelated enterprise services to this interview MVP.
+> Inspect `src/API/security_auditor_api/security_auditor_api/app.py` and `src/API/security_auditor_api/security_auditor_api/store.py`. Complete only the scan lifecycle needed for the demo: submit Terraform/CloudFormation source, persist scan/findings/score, list history, load a scan, and persist an approve/reject decision with reviewer and reason. Ensure invalid input returns a clear client error, unknown finding IDs return not-found, and a restart preserves scan/review data. Add focused API/storage checks, run them, and report results. Do not add authentication, cloud storage, queues, or unrelated enterprise services to this interview MVP.
 
 **Done when:** the endpoints work against a temporary SQLite database and a decision remains visible after reopening the database.
 

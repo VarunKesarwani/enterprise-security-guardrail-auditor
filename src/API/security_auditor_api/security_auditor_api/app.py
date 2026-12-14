@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import mimetypes
 import os
 import re
 import urllib.error
@@ -15,9 +16,11 @@ from .scanner import GuardrailScanner
 from .store import ScanStore
 
 
-REPOSITORY_ROOT = Path(os.getenv("SECURITY_AUDITOR_REPO_ROOT", Path(__file__).resolve().parents[3])).resolve()
+REPOSITORY_ROOT = Path(os.getenv("SECURITY_AUDITOR_REPO_ROOT", Path(__file__).resolve().parents[4])).resolve()
 DATABASE_PATH = Path(os.getenv("SECURITY_AUDITOR_DB", REPOSITORY_ROOT / "data" / "security-auditor.db"))
-WEB_ROOT = REPOSITORY_ROOT / "src" / "API" / "SecurityAuditor.API" / "wwwroot"
+STATIC_ROOT = REPOSITORY_ROOT / "src" / "API" / "SecurityAuditor.API" / "wwwroot"
+ANGULAR_WEB_ROOT = STATIC_ROOT / "browser"
+WEB_ROOT = ANGULAR_WEB_ROOT if (ANGULAR_WEB_ROOT / "index.html").is_file() else STATIC_ROOT
 scanner = GuardrailScanner(REPOSITORY_ROOT)
 store = ScanStore(DATABASE_PATH)
 
@@ -51,7 +54,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             if path == "/api/demo/scan":
                 source_format = payload.get("format")
                 source = payload.get("source")
-                if source_format not in {"terraform", "cloudformation"}:
+                if not isinstance(source_format, str) or source_format not in {"terraform", "cloudformation"}:
                     return self._json(HTTPStatus.BAD_REQUEST, {"error": "Format must be terraform or cloudformation."})
                 result = scanner.scan(source_format, source)
                 store.save_scan(source_format, result)
@@ -59,7 +62,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             match = re.fullmatch(r"/api/demo/findings/([0-9a-fA-F-]{36})/review", path)
             if match:
                 decision, reason, reviewer = payload.get("decision"), payload.get("reason"), payload.get("reviewer")
-                if decision not in {"Approved", "Rejected"}:
+                if not isinstance(decision, str) or decision not in {"Approved", "Rejected"}:
                     return self._json(HTTPStatus.BAD_REQUEST, {"error": "Decision must be Approved or Rejected."})
                 if not isinstance(reason, str) or not reason.strip() or len(reason) > 1000:
                     return self._json(HTTPStatus.BAD_REQUEST, {"error": "A review reason of 1–1000 characters is required."})
@@ -119,7 +122,10 @@ class ApiHandler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"detail": "The request could not be completed."})
 
     def _read_json(self) -> dict[str, Any]:
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError as exc:
+            raise ValueError("Content-Length must be a valid integer.") from exc
         if length < 1 or length > 120_000:
             raise ValueError("Request body must contain between 1 and 120,000 bytes.")
         try:
@@ -148,10 +154,12 @@ class ApiHandler(BaseHTTPRequestHandler):
             return self._json(HTTPStatus.NOT_FOUND, {"detail": "Not found."})
         if not target.is_file():
             return self._json(HTTPStatus.NOT_FOUND, {"detail": "Not found."})
-        content_type = "text/html; charset=utf-8" if target.suffix.lower() in {".html", ".htm"} else None
+        content_type = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in {"application/javascript", "application/json"}:
+            content_type += "; charset=utf-8"
         data = target.read_bytes()
         self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", content_type or "application/octet-stream")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)

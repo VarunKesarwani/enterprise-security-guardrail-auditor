@@ -1,0 +1,9 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Resources:
+  DynamicBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: !If [UsePublicAcl, false, true]
+        BlockPublicPolicy:
+          Fn::If: [UsePublicPolicy, false, true]

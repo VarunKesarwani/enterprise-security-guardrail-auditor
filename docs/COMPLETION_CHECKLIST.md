@@ -1,40 +1,22 @@
-# Complete the challenge today
+# Interview submission checklist
 
-The selected challenge is Project 2: Enterprise Security Guardrail Auditor. The limited submission scope is Python API-first, Terraform/CloudFormation scanning for selected AWS risks, SQLite, and a risk-score dashboard. This list separates setup, validation, and submission packaging.
+## Verified locally
 
-## 1. Make the local stack runnable — about 45–75 minutes
+- [x] Python API and LangChain assistant packages are declared for Python 3.11+ and install into one virtual environment.
+- [x] Focused scanner/API/storage suite: 10 tests pass, covering risky and clean Terraform/CloudFormation, malformed and dynamic inputs, incomplete unsupported resources, bounded scores, history/reviews after restart, and graceful assistant failure.
+- [x] RDP scanner spot check passes for Terraform and CloudFormation as `AWS-EC2-002` Critical.
+- [x] Dashboard can load a saved scan from history and show its findings; the View action scrolls toward the findings section.
+- [x] No cloud resources or cloud operations were used for this implementation or its checks.
 
-- Install `src/API/security_auditor_api` and `src/AI/security_assistant` into one Python 3.11+ virtual environment.
-- Start the API on `127.0.0.1:5080` and assistant on `127.0.0.1:8091`.
-- Configure either an OpenAI API key or a reachable Ollama model, plus the matching `AI_ASSISTANT_TOKEN` on both processes.
-- Confirm `/health` and the dashboard root load.
-- If Angular is a hard interview requirement, install npm packages and build it. Otherwise the included static preview is the fallback UI.
+## Still to validate or prepare
 
-**Blocked until:** package network access and a model provider/key or local Ollama are available.
+- [ ] Configure a working OpenAI or Ollama provider and verify live AI advice, source citations, secret-like evidence redaction, and unavailable-context notices end to end. Mocked provider failure is covered; live provider behavior remains unverified.
+- [ ] Add the Phase 1 Tagle summary (placeholder; supply the completed summary before submission).
+- [ ] Review [`prompts.md`](../prompts.md) for the full prompt audit.
+- [ ] Keep [`solution-presentation.md`](../solution-presentation.md) aligned with verified behavior and the live-AI limitation.
+- [ ] Review all tracked, modified, deleted, and untracked files for intended public contents and secrets; decide whether to include `Sample/` and generated Angular output.
+- [ ] Create the public GitHub repository and add/push a remote only after approving its contents. No remote is currently configured and nothing has been pushed.
 
-## 2. Validate the MVP — about 60–90 minutes
+## Remaining limits
 
-- Terraform risky fixture: public S3 ACL and internet-open SSH; confirm `AWS-S3-006` and `AWS-EC2-001` findings.
-- CloudFormation risky fixture: equivalent public S3 and open SSH patterns.
-- Clean Terraform and CloudFormation examples: no findings; a clean result must have no unresolved diagnostics.
-- Malformed input and dynamic values/intrinsics: actionable error or incomplete/indeterminate status, never a false clean pass.
-- Confirm the score changes with severity and remains in the 0–100 range.
-- Restart the API and confirm SQLite scan history and approve/reject decisions persist.
-- Request an AI explanation: confirm source citations, unavailable-context notices, safe handling of secret-like evidence, and graceful failure when the model is unavailable.
-- Complete the scan → findings → AI advice → review-decision flow in the dashboard.
-
-## 3. Package the submission — about 30–60 minutes
-
-- Add the Phase 1 Tagle summary.
-- Review [`prompts.md`](../prompts.md) for the current prompt audit.
-- Review [`solution-presentation.md`](../solution-presentation.md) and tailor the walkthrough to the features actually validated.
-- Publish this local repository to a public GitHub repository and add its URL to the submission.
-- State that no cloud resources were provisioned in this demo; there are none to decommission.
-
-## Current state
-
-- The local repo and first commit exist.
-- The source includes the API, scanner, SQLite store, dashboard preview, Angular source, AWS baseline, pinned CIS controls/mappings, LangChain assistant/MCP, and solution deck.
-- Runtime dependencies/model configuration and all end-to-end validation remain outstanding. Do not describe the full demo as validated until Section 2 passes.
-
-Estimated remaining hands-on time: roughly 2.5–4 hours if dependency installation and model access work. If either dependency is unavailable, use the static dashboard preview and report AI as unavailable rather than simulating a live model response.
+The API is unauthenticated and intended for localhost. The scanner covers only selected AWS S3 public-access/encryption and security-group SSH/RDP patterns; unresolved values and unsupported resources are incomplete. SQLite is local demo storage. AI is advisory and never applies IaC.
