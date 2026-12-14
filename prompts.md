@@ -13,6 +13,7 @@ This file records the user's prompts that directed this implementation. Challeng
 7. "continue with implementation?"
 8. "list me pending tasks. if all tasks are completed help me with validation"
 9. "Now I have implementation completed till phase 9. However, my actual project requirement is limited as per attached PDF. In this regard, I want to create a new repo for my project with limited scope, reuse what ever possible from this existing repo like AI, UI, rules json, MCP, RAG, etc and help me understand what else would be required for completion of this project by today"
+10. "Give me specific prompt to complete the project by today. Give me multiple prompts as per my requirements.each prompt should perform a specific task"
 
 ## Challenge-required kickoff prompt
 
