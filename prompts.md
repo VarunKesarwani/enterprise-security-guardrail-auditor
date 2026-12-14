@@ -75,3 +75,9 @@ Review the focused repo for interview readiness. Update the README with exact ru
 ## Prompt used
 
 is enterprise-security-guardrail-auditor part of github main branch? if not please commit this to main branch.
+
+## Prompt used
+
+I want to commit this project into a separate git repo
+
+[https://github.com/VarunKesarwani/enterprise-security-guardrail-auditor.git](https://github.com/VarunKesarwani/enterprise-security-guardrail-auditor.git)
