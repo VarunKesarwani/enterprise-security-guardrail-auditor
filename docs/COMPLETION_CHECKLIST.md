@@ -12,7 +12,7 @@
 
 - [ ] Configure a working OpenAI or Ollama provider and verify live AI advice, source citations, secret-like evidence redaction, and unavailable-context notices end to end. Mocked provider failure is covered; live provider behavior remains unverified.
 - [ ] Add the Phase 1 Tagle summary (placeholder; supply the completed summary before submission).
-- [ ] Review [`prompts.md`](../prompts.md) for the full prompt audit.
+- [x] Keep [`prompts.md`](../prompts.md) focused on prompts that directed implementation, validation, and documentation.
 - [ ] Keep [`solution-presentation.md`](../solution-presentation.md) aligned with verified behavior and the live-AI limitation.
 - [ ] Review all tracked, modified, deleted, and untracked files for intended public contents and secrets; decide whether to include `Sample/` and generated Angular output.
 - [ ] Create the public GitHub repository and add/push a remote only after approving its contents. No remote is currently configured and nothing has been pushed.

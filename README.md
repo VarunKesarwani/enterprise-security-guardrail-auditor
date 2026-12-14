@@ -111,6 +111,6 @@ The score is a deterministic prioritization index, not a probability of compromi
 ## Interview submission checklist
 
 - [ ] Add the Phase 1 Tagle summary (placeholder; supply the completed summary before submission).
-- [x] Keep the prompt audit in [`prompts.md`](prompts.md).
+- [x] Keep the focused implementation prompt log in [`prompts.md`](prompts.md).
 - [x] Keep the solution walkthrough in [`solution-presentation.md`](solution-presentation.md); distinguish source implementation from live-provider verification.
 - [ ] Review the local Git changes, create a GitHub repository, add its remote, and push only after approving the public contents.
