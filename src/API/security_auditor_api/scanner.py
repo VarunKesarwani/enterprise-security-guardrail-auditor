@@ -47,6 +47,15 @@ class GuardrailScanner:
         if not resources:
             diagnostics.append({"severity": "Warning", "code": "NoResourcesFound",
                                 "message": "No supported infrastructure resources were found; this result is not a complete clean assessment."})
+        supported_types = {
+            "aws_s3_bucket", "aws_s3_bucket_public_access_block", "aws_s3_bucket_server_side_encryption_configuration",
+            "aws_security_group", "aws_security_group_rule", "aws_vpc_security_group_ingress_rule",
+            "AWS::S3::Bucket", "AWS::EC2::SecurityGroup",
+        }
+        for resource in resources:
+            if resource["type"] not in supported_types:
+                diagnostics.append({"severity": "Warning", "code": "ResourceTypeNotEvaluated",
+                                    "message": f"Resource type {resource['type']} was parsed but is outside this MVP's evaluated AWS rule scope."})
 
         scan_id = str(uuid.uuid4())
         findings: list[dict[str, Any]] = []
